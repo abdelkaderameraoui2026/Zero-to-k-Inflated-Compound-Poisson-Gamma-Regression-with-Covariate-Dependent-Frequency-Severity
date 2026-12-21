@@ -1,0 +1,47 @@
+
+\paragraph{7. Boosting with the $\ZkIPG$ likelihood as loss, and EM--Tweedie.} Two further comparisons isolate the contribution of the inflation layer when the trees see the same covariates and the same exposure feature. \emph{(a) Scheme~A, direct gradient boosting.} We train XGBoost with a custom objective equal to the negative $\ZkIPG$ count log-likelihood. With $\eta_i=\log\lambda_i$ and $\rho_i=q\,p_{N_i}(\lambda_i)/\pi_{N_i}$ the posterior probability of the Poisson regime, the gradient is $\rho_i(\lambda_i-N_i)$, and we use the majorising Hessian $\rho_i\lambda_i$ (the exact Hessian can be negative). This is the EM step of Algorithm~\ref{alg:emxgb} for the Poisson block, with the weights $\mathbf w$ refreshed in closed form ($w_j=n^{-1}\sum_i\hat\tau_{ij}$) after every five rounds. The case $k=-1$ ($\rho_i\equiv1$) is the Poisson loss, i.e.\ the Tweedie family (compound Poisson--gamma) with the counts observed. All variants share the same boosted Gamma severity model (positive claims, weights $N_i$), so the only difference is the count loss. The trees start from the homogeneous model so that, like \texttt{reg:tweedie}, the boosting does all the work; starting from the GLM instead leaves almost nothing to learn (early stopping then retains $10$ rounds, Gini $21.4\%$ for $k=1$ and $18.5\%$ for $k=-1$). Depth $\in\{2,3,4\}$, learning rate $\in\{0.05,0.1\}$ and the number of rounds are chosen on a $20\%$ validation part of the training sample, as for the other boosted models.
+
+\emph{(b) Scheme~B, EM--XGBoost against EM--Tweedie.} The claim counts are now treated as latent, although \texttt{dataCar} records them: only $S_i$ is used. The E-step computes the posterior of (regime, $N_i$) given $S_i$ from the series \eqref{eq:fS} truncated at $12$ claims. The M-step boosts $\lambda(\xx)$ (Poisson loss weighted by $\hat\rho_i$, offset $\log e_i$), $\mu(\xx)$ (Gamma loss weighted by $E[N_i\mid S_i]$, boosted during the first two EM iterations only, since the severity trees overfit quickly) and, for $k\ge0$, the inflation weights (multinomial trees, Algorithm~\ref{alg:emxgb}); $\nu$ is updated by one-dimensional maximisation. EM--Tweedie is the same algorithm with $k=-1$ and no inflation. Both start from the homogeneous Scheme~B maximum-likelihood fit; the inflation weights are floored at $0.01$ at the start, because an EM weight cannot leave the boundary.
+
+\begin{table}[t]
+\centering
+\caption{Scheme~A boosting with the $\ZkIPG$ count log-likelihood as loss (hold-out sample, $m=20\,357$): hold-out count log-likelihood, its paired difference with XGB-CPG and a $95\%$ bootstrap interval (same $1\,000$ resamples for all rows), ordered Gini index (\%), Tweedie deviance, selected depth/learning rate/rounds, and estimated weights $(\hat w_0,\ldots,\hat w_k)$. The severity model is common (depth $4$, learning rate $0.05$, $10$ rounds).}\label{tab:xgbA}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{l r rr r r c l}
+\toprule
+Count loss & $\ell^N_{\mathrm{test}}$ & $\Delta\ell^N$ & $95\%$ interval & Gini & Dev$_{1.5}$ & $d/\eta_{\mathrm{lr}}/B$ & $\hat{\mathbf w}$ \\
+\midrule
+@@ROWSA@@
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Scheme~B EM-boosting from $S_i$ alone (hold-out sample): hold-out log-likelihood of $S_i$ (mass at zero plus density), paired difference with EM--Tweedie and $95\%$ bootstrap interval, ordered Gini index (\%), Tweedie deviance, selected depth and number of EM iterations (five boosting rounds each), $\hat\nu$ and mean inflation weights.}\label{tab:emB}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{l r rr r r c r l}
+\toprule
+Model & $\ell^S_{\mathrm{test}}$ & $\Delta\ell^S$ & $95\%$ interval & Gini & Dev$_{1.5}$ & $d/$iter. & $\hat\nu$ & mean $\hat{\mathbf w}$ \\
+\midrule
+@@ROWSB@@
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Paired bootstrap differences of the hold-out Gini index (percentage points), $95\%$ percentile intervals; $^*$: interval excludes $0$. No multiplicity adjustment.}\label{tab:gini_pairs2}
+\small
+\begin{tabular}{l l r l}
+\toprule
+Model & Reference & Difference & $95\%$ interval \\
+\midrule
+@@ROWSP@@
+\bottomrule
+\end{tabular}
+\end{table}
+
+Three findings emerge. First, with the counts observed (Scheme~A) the inflation layer improves the hold-out count likelihood of boosted trees: the $k=1$ loss gains $@@a0@@$ log-likelihood units over the Poisson (Tweedie-family) loss, with a paired bootstrap interval $[@@a1@@,@@a2@@]$ that excludes zero but only just ($z\approx@@az@@$); $k=2$ is no better than $k=1$ (difference @@d21@@). The estimated weights are close to those of the GLM ($\hat w_0\approx@@w0@@$, $\hat w_1\approx@@w1@@$). Second, this likelihood gain does not translate into a significant gain in ranking. The Gini index of XGB-$Z_1$IPG exceeds that of XGB-CPG by $@@gd@@$ points ($95\%$ interval $[@@gl@@,@@gu@@]$) and is $@@td@@$ points below that of \texttt{reg:tweedie} ($[@@tl@@,@@tu@@]$ for the difference); the standard error of a hold-out Gini is about $2.9$ points, so a difference of one point cannot be detected on $20\,357$ policies. Third, in the latent-count setting (Scheme~B) the ordering is the same but weaker: EM-XGBoost with $k=1$ exceeds EM--Tweedie by $@@bd@@$ Gini points ($[@@bl@@,@@bu@@]$) and by $@@b0@@$ units of hold-out log-likelihood of $S_i$ ($[@@b1@@,@@b2@@]$), neither of which is significant. In the EM runs the weight of $0$ stays at its floor ($\hat w_0=0.01$) while $\hat w_1\approx0.013$: once the trees see the exposure through the feature $e_i$, the mass at zero is no longer needed, in line with the exposure diagnostic of Table~\ref{tab:expodiag}. Early stopping selects only $10$ EM iterations ($50$ rounds), so these EM fits are not converged and the differences between variants are at most suggestive. We conclude that, on \texttt{dataCar}, replacing the Poisson/Tweedie loss by the $\ZkIPG$ likelihood in boosted trees gives a modest, borderline-significant likelihood improvement under Scheme~A, no significant improvement in ranking under either scheme, and no significant superiority over \texttt{reg:tweedie}.

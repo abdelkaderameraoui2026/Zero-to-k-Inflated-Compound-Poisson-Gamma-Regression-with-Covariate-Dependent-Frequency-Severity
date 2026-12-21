@@ -1,0 +1,118 @@
+\section{Application to motor insurance ratemaking (\texttt{dataCar})}\label{sec:application}
+%=====================================================================
+We illustrate the methodology on the Australian motor insurance portfolio \texttt{dataCar} from the R package \texttt{insuranceData} \citep{DeJongHeller2008}, which comprises $m=67{,}856$ one-year third-party property damage policies. For each contract the data record the exposure $e_i\in(0,1]$ (mean $0.469$), the claim count $N_i\in\{0,\ldots,4\}$, the aggregate claim amount $S_i\ge0$ (in Australian dollars; overall average $\bar S=\$137.27$, with a single claim of $\$55{,}922$), and six rating factors: vehicle value (\texttt{veh\_value}, continuous, in $\$10{,}000$s), vehicle body type (\texttt{veh\_body}, collapsed into $5$ categories: Sedan, Hatchback, Station Wagon, Utility/Truck, and Other, which groups the remaining body styles), vehicle age (\texttt{veh\_age}, $4$ levels), gender ($2$ levels), area (A--F) and driver age category (\texttt{agecat}, $6$ levels). With treatment contrasts the design matrix has $p=20$ columns: the intercept and $1+4+3+1+5+5=19$ slopes. All figures in this section are computed from the file as distributed, with the random split described below (seed $20261220$).
+
+The counts are $63{,}232$ policies without claim ($93.19\%$), $4{,}333$ with one, $271$ with two, $18$ with three and $2$ with four. The mean count is $0.0728$ and the variance-to-mean ratio is $1.06$. The ratio of one-claim to two-claim policies is $16.0$, whereas a Poisson law with the fitted, exposure-dependent intensities gives $19.8$ on the training sample ($16.3$ observed there). We split the portfolio at random into a $70\%$ training sample ($@@ntr@@$ policies, $3{,}217$ with a positive cost and $198$ with $N_i\ge2$) and a $30\%$ hold-out sample ($@@nte@@$ policies, $1{,}407$ with a positive cost and $93$ with $N_i\ge2$). Hold-out claims are few, and the standard deviation of $S_i$ on the hold-out sample is $\$@@sdS@@$, which limits what out-of-sample comparisons can resolve.
+
+\paragraph{Models and metrics.} All $\ZkIPG$ and count models of Panel~II use the log link with offset $\log e_i$ for the frequency, and are combined with the same exact Gamma GLM for the severity (Algorithm~\ref{alg:emxgb}, line~1): $\hat\nu=@@nu@@$ (standard error $@@nu_se@@$), with $21$ parameters. The count log-likelihoods $\ell^N$, $\mathrm{AIC}_N$ and $\mathrm{BIC}_N$ refer to the frequency part only. The generalized Poisson model is the mean-parametrised GP-2 form, and the hurdle model uses a complementary log--log zero part with offset $\log e_i$ (so that it nests the Poisson model) and a zero-truncated Poisson part, with $2p=40$ parameters. The classical Tweedie GLM is fitted by exact maximum likelihood, with the power $p$ estimated, using the series representation of the compound Poisson--gamma density. Predictions are pure premiums $\hat g(\xx,e)$; the hold-out RMSE, the mean Tweedie deviance with power $1.5$ and the ordered Gini index (Appendix~\ref{app:lorenz}, benchmark $B=e$) are computed on the hold-out sample, and the standard errors in parentheses are bootstrap standard errors from $1{,}000$ resamples of the hold-out policies. The boosted models are tuned in exactly the same way: depth in $\{2,3,4\}$ and learning rate in $\{0.05,0.1\}$ are chosen on a $20\%$ validation part of the training sample, the number of rounds is set by early stopping (or, for the hybrid, by the validation count log-likelihood), and the model is refitted on the full training sample with $25\%$ more rounds. All tree models receive the exposure as a feature, in addition to the six rating factors and, for the Poisson and Tweedie models, to the offset $\log e_i$; this matters for the interpretation below. The reference for the hybrid is a boosted Poisson--gamma compound model without inflation ($\mathbf w=\mathbf 0$, Scheme~A): a Poisson-loss XGBoost for the counts with offset $\log e_i$ and a Gamma-loss XGBoost for the severity $S_i/N_i$ with weights $N_i$, each with its own trees; unlike the Tweedie XGBoost loss, it does not tie frequency and severity to a single index (Proposition~\ref{prop:tweedie}). A single-index XGBoost with the Tweedie loss, which is not used in the comparisons of this subsection, is reported in paragraph~7 below; it reaches a Gini index of $22.9\%$. The selected configurations are @@tx_cfg@@ (Poisson--Gamma XGBoost without inflation), @@px_cfg@@ (Poisson-XGBoost), @@mx_cfg@@ (multinomial; the mean count $\bar N_{2+}=@@n2@@$ is used in the top cell). For the hybrid, the weights are initialised at the homogeneous $\ZkIPG$ maximum-likelihood values rather than at $1/K$ (Algorithm~\ref{alg:emxgb} is otherwise unchanged), with the safe curvature $h_{i,c}\equiv\tfrac12$, $B_{\mathrm{step}}=5$ rounds per EM iteration, $\lambda_{\mathrm{reg}}=1$ and selected depth $@@h1_depth@@$ for $k=1$.
+
+\begin{table}[t]
+\centering
+\caption{Model comparison on the \texttt{dataCar} portfolio: (I) Scheme~B aggregate-loss models, (II) Scheme~A parametric frequency--severity models, (III) Scheme~A boosted architectures. Reported: number of frequency parameters ($\mathrm{df}_N$), training and hold-out count log-likelihoods ($\ell^N_{\mathrm{train}}$, $\ell^N_{\mathrm{test}}$), $\mathrm{AIC}_N$, $\mathrm{BIC}_N$ (frequency part), hold-out RMSE, mean Tweedie deviance ($p=1.5$) and ordered Gini index (in $\%$, bootstrap standard error in parentheses). The multinomial model has no count likelihood on $\{0,1,2,\ldots\}$. The XGBoost Poisson--Gamma row (no inflation) boosts both the count and the severity model; the other Panel~III rows use the Gamma GLM severity.}\label{tab:datacar}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{l r rrr r rrr}
+\toprule
+& & \multicolumn{3}{c}{In-sample count fit (Training, $m=@@ntr@@$)} & \multicolumn{4}{c}{Out-of-sample (Test, $m=@@nte@@$)} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-9}
+Model & $\mathrm{df}_N$ & $\ell^N_{\mathrm{train}}$ & $\mathrm{AIC}_N$ & $\mathrm{BIC}_N$ & $\ell^N_{\mathrm{test}}$ & RMSE & Dev$_{1.5}$ & Gini ($\%$) \\
+\midrule
+@@T_main@@
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:datacar} leads to the following findings. We state them in the order of the theory.
+
+\paragraph{1. Testing the Tweedie single-index restriction.} The Gamma severity fit gives $\hat\nu=@@nu@@$, i.e.\ claim severities with a coefficient of variation of about $1.16$. The Tweedie GLM estimates $\hat p=@@p_tw@@$, which corresponds to a shape $(2-p)/(p-1)=@@nu_tw@@$, consistent with the severity fit. The proportionality restriction $\boldsymbol\gamma_{-0}=\nu\boldsymbol\beta_{-0}$ of Proposition~\ref{prop:tweedie} is nonetheless strongly rejected. The Wald statistic of Corollary~\ref{cor:wald}, computed from the Scheme~A uninflated fit, is $W=@@Wstat@@$ on $19$ degrees of freedom ($p=@@pW@@$). The likelihood-ratio statistic between the unrestricted Scheme~B compound Poisson--gamma model ($41$ parameters) and the Tweedie GLM ($22$ parameters), both fitted from $S_i$ alone, equals $@@LRB@@$ ($p=@@pLRB@@$), in agreement. Table~\ref{tab:wald19} gives the coordinate-wise statistics. Individually, @@nsig@@ of the $19$ coefficients exceed $1.96$ in absolute value and @@nsig_b@@ exceed the Bonferroni threshold $2.94$; the largest are \texttt{agecat}$=6$ ($z=-3.25$), \texttt{veh\_body}$=$Hatchback ($-3.06$), \texttt{gender}$=$M ($-3.04$), \texttt{area}$=$E ($-2.99$) and \texttt{area}$=$F ($-2.94$). In these cases the severity coefficient is large relative to the frequency coefficient: older drivers, men, and high-density areas have more favourable frequency effects than their severity effects would predict under a single index.
+
+\begin{table}[t]
+\centering
+\caption{Wald test of proportional slopes (Corollary~\ref{cor:wald}), training sample: frequency slopes $\hat\gamma_j$ (uninflated CPG), severity slopes $\hat\beta_j$, $\hat\nu\hat\beta_j$ with $\hat\nu=@@nu@@$, discrepancy $\hat\delta_j=\hat\gamma_j-\hat\nu\hat\beta_j$ and standardised statistic $z_j$. Bold: $|z_j|>1.96$ (not adjusted for multiplicity). Global test: $W=@@Wstat@@$ on $19$ d.f., $p=@@pW@@$.}\label{tab:wald19}
+\small
+\begin{tabular}{l rrrrr}
+\toprule
+Coefficient & $\hat\gamma_j$ & $\hat\beta_j$ & $\hat\nu\hat\beta_j$ & $\hat\delta_j$ & $z_j$ \\
+\midrule
+@@T_wald@@
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{2. Sequential boundary tests and comparison with overdispersed count laws.} Under the null limit $\tfrac12\chi^2_0+\tfrac12\chi^2_1$ of Corollary~\ref{cor:seq}, adding the weights one at a time to the uninflated model gives $\mathrm{LR}=@@LR0@@$ ($p=@@p0@@$) for $k=0$, $\mathrm{LR}=@@LR1@@$ ($p=@@p1@@$) from $k=0$ to $k=1$, and $\mathrm{LR}=@@LR2@@$ ($p=@@p2@@$) from $k=1$ to $k=2$. The step to $k=1$ is decisive. The step to $k=2$ is marginal: its $p$-value is above the Bonferroni level $0.05/3$ for the three sequential tests, the estimated weight is $\hat w_2=@@w2@@$, $\mathrm{BIC}_N$ is higher and the hold-out count log-likelihood is lower than for $k=1$; we retain $k=1$, which is the saturation level suggested by Corollary~\ref{cor:seq}. The $k=1$ homogeneous $\ZkIPG$ model has the lowest $\mathrm{AIC}_N$ ($@@aicZ1@@$ against $@@aicNB@@$ for NB2), the lowest $\mathrm{BIC}_N$ ($@@bicZ1@@$ against $@@bicNB@@$) and the best hold-out count log-likelihood (@@lt_Z1@@ against @@lt_NB@@ for NB2) among the constant-parameter models, i.e.\ it is preferred to NB2 by $@@daic@@$ points of AIC and $@@dbic@@$ points of BIC. Table~\ref{tab:wdc} reports the estimated weights with $95\%$ profile-likelihood intervals, obtained by maximising over the remaining parameters on a grid of $76$ values for $w_0$ and $64$ for $w_1$: $\hat w_0=@@w0@@$ ($[@@c0lo@@,@@c0hi@@]$) and $\hat w_1=@@w1@@$ ($[@@c1lo@@,@@c1hi@@]$). The estimate $\hat w_0\approx0.41$ is large, and it does not describe a mass of structural zeros of that size in the usual sense: it is the value that makes the zero-inflated Poisson law fit the dependence of the claim rate on exposure, as the next paragraph shows.
+
+\begin{table}[t]
+\centering
+\caption{Estimated homogeneous inflation weights on the training sample ($\ZkIPG$, offset $\log e_i$) and $95\%$ profile-likelihood intervals for $k=1$.}\label{tab:wdc}
+\small
+\begin{tabular}{c rrr cc}
+\toprule
+& $\hat w_0$ & $\hat w_1$ & $\hat w_2$ & profile CI $w_0$ & profile CI $w_1$ \\
+\midrule
+@@T_w@@
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{remark}[Inflation, heterogeneity and the exposure offset]\label{rem:diag}
+Claims on \texttt{dataCar} are not proportional to exposure: short policies have a higher claim rate per unit of exposure than the offset $\log e_i$ allows. Letting the coefficient of $\log e_i$ be free, instead of fixed to one, raises the Poisson log-likelihood by $@@dll_e@@$ for one parameter and gives a coefficient of $@@logE@@$. Table~\ref{tab:expodiag} refits the main frequency models with this free coefficient. With it, NB2 and the zero-inflated Poisson model are tied ($\mathrm{AIC}_N$ $24\,145.5$ and $24\,147.2$); the $k=1$ model remains first, but only by $@@daic_e@@$ points of AIC and $@@dbic_e@@$ of BIC over NB2, and its exposure coefficient moves to $@@logE_Z1@@$, close to proportionality, while $\hat w_0$ falls to $@@we0@@$ and $\hat w_1$ to $@@we1@@$. The likelihood-ratio statistic of the $k=1$ model against the Poisson model with free exposure coefficient is $@@LRe@@$ for two weights, so a residual excess of one-claim policies persists. In short, the very large advantage of $\ZkIPG$ over NB2 in Table~\ref{tab:datacar} is mostly the signature of a misspecified exposure effect, and the data cannot separate a regime of one-claim policies from unobserved heterogeneity beyond that. This is the weak-identification situation of Proposition~\ref{prop:info} and Remark~\ref{rem:cond}, and it agrees with the simulations of Section~\ref{sec:sim_low}: at the frequency of \texttt{dataCar} the likelihood-ratio test cannot detect inflation of the size considered there.
+\end{remark}
+
+\begin{table}[t]
+\centering
+\caption{Frequency models with a free coefficient on $\log e_i$ (no offset), training sample, hold-out count log-likelihood, estimated exposure coefficient and weights.}\label{tab:expodiag}
+\small
+\begin{tabular}{l r rrr r r l}
+\toprule
+Model & $\mathrm{df}_N$ & $\ell^N_{\mathrm{train}}$ & $\mathrm{AIC}_N$ & $\mathrm{BIC}_N$ & $\ell^N_{\mathrm{test}}$ & coef.\ of $\log e$ & $\hat{\mathbf w}$ \\
+\midrule
+@@T_diag@@
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{3. Predictive performance.} Differences in RMSE and in Tweedie deviance are small: the hold-out RMSE lies between $@@rmse_lo@@$ and $@@rmse_hi@@$ for all models, against a standard deviation of $\$@@sdS@@$ for $S_i$ itself, and the mean deviance between $@@dev_lo@@$ and $@@dev_hi@@$. The ordered Gini index is more informative, but the hold-out sample contains only $1{,}407$ policies with a claim and the bootstrap standard error of a Gini index is about $@@gse@@$ points. Table~\ref{tab:gini_pairs} gives paired bootstrap confidence intervals ($1{,}000$ resamples, same resamples for all models) for the differences that matter.
+
+\begin{table}[t]
+\centering
+\caption{Paired bootstrap differences of the hold-out ordered Gini index (percentage points) with $95\%$ percentile intervals; $^*$: the interval excludes $0$. No multiplicity adjustment.}\label{tab:gini_pairs}
+\small
+\begin{tabular}{l r c}
+\toprule
+Comparison & Difference & $95\%$ interval \\
+\midrule
+@@T_pairs@@
+\bottomrule
+\end{tabular}
+\end{table}
+
+Three conclusions follow. First, the exposure-offset models are the worst performers on Gini: the Tweedie GLM, the uninflated CPG and NB2 reach $@@g_tw@@\%$, $@@g_cpg@@\%$ and $@@g_nb@@\%$, whereas the $k=1$ $\ZkIPG$ GLM reaches $@@g_z1@@\%$, a significant gain of about $8$ points over the Tweedie GLM. Second, this gain is not specific to inflation: a Poisson GLM with a free exposure coefficient, with no inflation at all, reaches $@@g_pe@@\%$, and the same applies to NB2 and to the $k=1$ model with free coefficient (last rows of Table~\ref{tab:gini_pairs}). The $\ZkIPG$ mixture gains because $\E[N]=q\lambda+w_1$ makes the predicted rate per unit of exposure decrease with exposure, which is the empirical pattern. Third, the boosted models, which see the exposure as a feature, are in the same range: Poisson--Gamma XGBoost without inflation reaches $@@g_txg@@\%$, Poisson-XGBoost $@@g_pxg@@\%$ and multinomial XGBoost $@@g_mxg@@\%$.
+
+\paragraph{4. The hybrid EM--XGBoost architecture.} The hybrid with $k=1$ reaches an ordered Gini index of $@@g_h1@@\%$ ($@@g_h0@@\%$ for $k=0$ and $@@g_h2@@\%$ for $k=2$), a hold-out count log-likelihood of @@lt_hy1@@ and an RMSE and deviance in line with those of the other models. It does not outperform the benchmarks: its Gini advantage over the uninflated Poisson--Gamma XGBoost, over Poisson-XGBoost and over multinomial XGBoost is $@@p_hc@@$, $@@p_hp@@$ and $@@p_hm@@$ points (interval $@@ci_hc@@$ for the first), with $95\%$ intervals that contain $0$ in all three cases (Table~\ref{tab:gini_pairs}). The hybrid with $k=1$ is significantly better than the hybrid with $k=0$ ($+5.6$ points, interval excluding $0$), which confirms that one-claim inflation matters when it is combined with a $\log e$ effect, but the hybrid with $k=2$ is indistinguishable from $k=1$ ($+0.1$ points), in agreement with the saturation at $k=1$ of Corollary~\ref{cor:seq}. We do not claim, therefore, that the hybrid architecture is superior to standard boosted two-part or Tweedie models on this portfolio.
+
+The reason is visible in the fitted weights. Early stopping on the validation count log-likelihood selects very few boosting rounds ($@@h1_rounds@@$ for $k=1$, against $@@h0_rounds@@$ for $k=0$ and $@@h2_rounds@@$ for $k=2$), because the log-likelihood on the validation sample deteriorates as soon as the trees start to vary the weights. As a result, the fitted weights are practically constant over the hold-out sample: $\hat w_0(\xx)$ has mean $@@h1_wm@@$ and standard deviation $@@h1_ws@@$, and $\hat w_1(\xx)$ has mean $@@h1_w1m@@$ and standard deviation $@@h1_w1s@@$. The hybrid is thus very close to the homogeneous $k=1$ GLM, and its Gini index differs from that of the GLM by $@@d_hz@@$ points. With about $200$ policies at $N_i\ge2$ and $3{,}200$ at $N_i\ge1$ in the training sample, the data do not carry enough information to learn covariate-dependent inflation weights, as Proposition~\ref{prop:info} and Remark~\ref{rem:gap} suggest.
+
+Re-estimating the frequency slopes by the truncated Poisson estimator $\hat{\boldsymbol\gamma}_{\mathrm{TP}}$ on $\{N_i>1\}$ (Proposition~\ref{prop:effscore}) is not feasible on this sample: with $@@tp_n@@$ policies and $20$ slopes the optimiser @@tp_conv@@ and the observed information is not positive definite. Using the resulting vector in the predictions lowers the hold-out Gini index to $@@tp_gini@@\%$. This is a numerical illustration of the variance gap of Remark~\ref{rem:gap}: the efficient information on the slopes is the information carried by the policies with at least $k+1$ claims, and at this sample size it is far too small to estimate twenty slopes.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{Lorenz_curve.pdf}
+\caption{Left: out-of-sample ordered Lorenz curves \eqref{eq:lorenz} on the hold-out sample ($m=@@nte@@$), exposure as benchmark, for the uninflated Poisson--Gamma XGBoost, Poisson-XGBoost and the hybrid EM--XGBoost model with $k=0,1,2$. Right: difference between the curves of the uninflated Poisson--Gamma XGBoost and of the hybrid with $k=1$, with a pointwise $95\%$ percentile band from $500$ bootstrap resamples of the hold-out sample.}\label{fig:lorenz}
+\end{figure}
+
+\paragraph{5. Ordered Lorenz curves.} Figure~\ref{fig:lorenz} shows the curves computed from the hold-out predictions. The hybrid curves for $k=1$ and $k=2$ lie below the curve of the uninflated Poisson--Gamma XGBoost over a large part of the exposure range, but the curves cross: the difference of the two curves changes sign $@@nsw@@$ times on the grid and its pointwise bootstrap band contains $0$ over almost the whole range, so there is no evidence of uniform dominance in the sense of the convex order. At the median of exposure ($u=0.5$), the safest $50\%$ of exposure accounts for $@@u50_h@@\%$ of the hold-out losses under the hybrid with $k=1$ and for $@@u50_t@@\%$ under the uninflated Poisson--Gamma XGBoost, a difference well within the sampling variability. The $k=0$ curve lies above the other hybrid curves in the middle of the range, consistent with its lower Gini index, and the curves for $k=1$ and $k=2$ are visually superimposed.
+
+\paragraph{6. Tariff auditability via currency-scale Shapley values.} We apply the decomposition of Proposition~\ref{prop:shap} to the pure premium of the hybrid with $k=1$ (hold-out sample, $400$ randomly chosen policies explained against a background of $50$ other hold-out policies, with the policy's own exposure held fixed; mean pure premium of the explained policies $\$@@gexp@@$). The six rating factors are the players, and they are dependent (vehicle value, vehicle age and body type in particular), so the values are \emph{interventional} Shapley values with respect to the empirical marginal distribution and the independence assumed in Proposition~\ref{prop:shap}(ii)--(iii) holds only approximately. They are computed exactly, by enumeration of the $2^6$ coalitions; efficiency $\sum_j\phi_j=g-\E_{\text{bg}}[g]$ holds to $10^{-13}$. Table~\ref{tab:shapdc} gives the mean absolute contribution of each factor. For drivers in the youngest category (\texttt{agecat}$=1$, $@@na1@@$ explained policies) the factor adds $\$@@a1@@$ on average ($95\%$ bootstrap interval $[\$@@a1lo@@,\$@@a1hi@@]$) to the pure premium, and for the top decile of vehicle value ($@@ntop@@$ explained policies) it adds $\$@@vtop@@$ ($[\$@@vtop_lo@@,\$@@vtop_hi@@]$). Splitting $\phi_j=\phi_j(g_{\mathsf P})+\phi_j(g_1)$ assigns $@@a1_sh@@\%$ of the young-driver effect (about $\$@@a1_g1@@$) and $@@v_sh@@\%$ of the vehicle-value effect ($\$@@vtop_g1@@$, $[\$@@vtop_g1lo@@,\$@@vtop_g1hi@@]$) to the one-claim component $g_1(\xx)=\mu(\xx)w_1(\xx)$. Because the fitted weights are almost constant, $g_1$ varies with $\xx$ only through the severity mean $\mu(\xx)$, so this split mirrors the severity effects and carries no information on claiming behaviour; by Proposition~\ref{prop:info} and Remark~\ref{rem:gap}, the division of the expected count between the Poisson component and the inflation weights is weakly identified.
+
+\begin{table}[t]
+\centering
+\caption{Mean absolute Shapley value of each rating factor, in Australian dollars, for the pure premium of the hybrid EM--XGBoost model ($k=1$) on $400$ hold-out policies (interventional values, exact enumeration over the six factors).}\label{tab:shapdc}
+\small
+\begin{tabular}{l r}
+\toprule
+Factor & Mean $|\phi_j|$ (\$) \\
+\midrule
+@@T_shap@@
+\bottomrule
+\end{tabular}
+\end{table}

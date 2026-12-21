@@ -39,10 +39,14 @@ if [ "$MODE" = full ]; then
   python3 tp_ridge.py
   mkdir -p cv semisyn
   python3 cv10.py $(seq 1 20)
+  mkdir -p cv_sev && python3 sev_exposure.py cv $(seq 1 20)
   python3 semisyn.py 0 250; python3 semisyn.py 250 500
 fi
 python3 newrows.py > "$OUT/newrows.txt"
 python3 cv_agg.py | tee "$OUT/cv_agg.txt"
+python3 sev_exposure.py agg | tee "$OUT/table20_severity_exposure.txt"
+python3 sev_exposure.py wald | tee "$OUT/table15_wald.txt"
+python3 wald_k1.py | tee -a "$OUT/table15_wald.txt"
 python3 semisyn_agg.py | tee "$OUT/semisyn_agg.txt"
 python3 build7.py && python3 gen_add.py && cp sec7_new.tex sec7_boost_addendum.tex "$OUT/"
 python3 tables_revision.py > /dev/null && echo "wrote outputs/tables_revision.tex"

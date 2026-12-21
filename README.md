@@ -65,27 +65,29 @@ Table 13): `default_rng(7)`, 1000 resamples.
 
 | Paper item | Script(s) (run in this order) | Output |
 |---|---|---|
-| Section 7 descriptive numbers; Table 13 Panel II; Table 15 (inflation weights) | `step1.py` | `step1.pkl` |
-| Table 13 Panel I (Tweedie GLM, p̂ = 1.57); Table 14 (Wald test of proportional slopes, Bonferroni); sequential boundary tests; profile CIs of Table 15; Table 16 (free coefficient on log e); Hurdle refit | `step2.py`, `step2b.py` | `step2.pkl` |
+| Section 7 descriptive numbers; Table 13 Panel II; Table 16 (inflation weights) | `step1.py` | `step1.pkl` |
+| Table 13 Panel I (Tweedie GLM, p̂ = 1.57); Table 14 (Wald test of proportional slopes, Bonferroni); sequential boundary tests; profile CIs of Table 16; Table 17 (free coefficient on log e); Hurdle refit | `step2.py`, `step2b.py` | `step2.pkl` |
 | Table 13 Panel III (Poisson/Multinomial/CPG-XGBoost, hybrids k = 0,1,2) | `ml_run.py` (uses `hyb.py`) | `ml.pkl`, `hyb{0,1,2}.pkl` |
-| Table 19 (direct XGBoost with Z_kIPG loss, Scheme A) | `ex1.py const` and `ex1.py` | `ex1c.pkl`, `ex1.pkl` |
-| Table 20 (Scheme B EM-XGBoost vs EM-Tweedie) | `ex2.py -1,1` and `ex2.py 0,2` | `ex2_*.pkl` |
+| Table 21 (direct XGBoost with Z_kIPG loss, Scheme A) | `ex1.py const` and `ex1.py` | `ex1c.pkl`, `ex1.pkl` |
+| Table 22 (Scheme B EM-XGBoost vs EM-Tweedie) | `ex2.py -1,1` and `ex2.py 0,2` | `ex2_*.pkl` |
 | Hold-out metrics and Gini SEs of Table 13; Figure 1 bootstrap | `evalm.py`, `evalx.py`, `eval2.py` | `eval.pkl`, `eval2.pkl` |
 | Paragraph 5: unpenalised truncated-Poisson estimator (198 policies, Gini 11.7 %) | `evalt.py` | `tp.pkl` |
 | Paragraph 5: regularised truncated-Poisson estimator (κ = 10⁴, ℓ = −5266.1, Gini 22.1 %) | `tp_ridge.py` | `tp_ridge.pkl` |
 | Paragraph 7: Shapley values (\$22.97 … \$4.44; agecat = 1: \$94.90 [80.10, 111.10]) | `shap.py` (`default_rng(11)` sample of 400+50 policies, bootstrap `default_rng(5)`) | `shap.pkl` |
 | Paragraph 8: log-likelihood gain of XGB-Z₁IPG, paired bootstrap [0.7, 21.0] | `llpair.py` | `llpair.pkl` |
-| Table 13 new rows (Tweedie GLM with free log e, Tweedie XGBoost, Z₁IPG with w(log e)); Table 16 last row | `newrows.py` | `newrows.pkl` |
-| Tables 17–18 (20 repeated random splits, corrected resampled t) | `cv10.py 1 2 … 20` then `cv_agg.py` | `cv/cv_<seed>.pkl`, `cv_agg.pkl`; split seeds 1–20 |
+| Table 13 new rows (Tweedie GLM with free log e, Tweedie XGBoost, Z₁IPG with w(log e)); Table 17 last row | `newrows.py` | `newrows.pkl` |
+| Tables 18–19 (20 repeated random splits, corrected resampled t) | `cv10.py 1 2 … 20` then `cv_agg.py` | `cv/cv_<seed>.pkl`, `cv_agg.pkl`; split seeds 1–20 |
+| Exposure effect in the severity: Table 20 (same 20 splits, Gamma GLM with log e) | `sev_exposure.py cv 1 2 … 20`, then `sev_exposure.py agg` | `cv_sev/sev_<seed>.pkl`, `sev_agg.pkl` |
+| Table 15 (robust and exposure-adjusted Wald tests), severity coefficient of log e, Gamma diagnostics | `sev_exposure.py wald`; `wald_k1.py` (row k = 1) | `sev_wald.pkl`, screen output |
 | Table 12 (semi-synthetic Scheme A at the dataCar design, R = 500) | `semisyn.py 0 250`, `semisyn.py 250 500`, then `semisyn_agg.py` | `semisyn/ss_*.pkl`, `semisyn_agg.pkl`; replication `default_rng([20261221, rep])` |
 | Figure 1 (ordered Lorenz curves; 500-resample band) | `fig_lorenz2.py` | `Lorenz_curve_revised.pdf/.png`; `default_rng(7)` |
-| LaTeX of Tables 13–16, 19–20 and Section 7 in-text numbers (original analysis) | `build7.py`, `gen_add.py` | `sec7_new.tex`, `sec7_boost_addendum.tex` |
-| LaTeX of Tables 11, 12, 17, 18, the new rows of Tables 13 and 16, NB2/GP rows with two decimals, paragraph-5 numbers | `tables_revision.py` | `outputs/tables_revision.tex` |
+| LaTeX of Tables 13, 14, 16, 17, 21, 22 and Section 7 in-text numbers (original analysis) | `build7.py`, `gen_add.py` | `sec7_new.tex`, `sec7_boost_addendum.tex` |
+| LaTeX of Tables 11, 12, 18, 19, the new rows of Tables 13 and 17, NB2/GP rows with two decimals, paragraph-5 numbers | `tables_revision.py` | `outputs/tables_revision.tex` |
 
 Note: `sec6_new.tex`, `sec7_new.tex` and `sec7_boost_addendum.tex` are generated from the
 templates of the first version of the paper. Their tables and numbers are those of the revised
 paper; the surrounding text was later edited by hand, and some single-split tables they contain
-(bootstrap pairwise differences, Shapley table) were replaced in the revision by Tables 17–18
+(bootstrap pairwise differences, Shapley table) were replaced in the revision by Tables 18–19
 and by text.
 
 ## Approximate run times (2 cores)

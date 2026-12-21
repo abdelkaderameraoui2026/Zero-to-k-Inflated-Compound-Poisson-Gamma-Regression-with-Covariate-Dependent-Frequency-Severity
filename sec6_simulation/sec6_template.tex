@@ -1,0 +1,190 @@
+\section{Monte Carlo simulation study}\label{sec:simulation}
+%=====================================================================
+This section examines the finite-sample behaviour of the maximum-likelihood estimator and of the specification tests of Section~\ref{sec:inference} under both observation schemes: Scheme~A, where the pair $(N_i,S_i)$ is observed, and Scheme~B, where only the aggregate cost $S_i$ is recorded and the claim count $N_i$ stays latent. The tests are studied under Scheme~B only. Because Scheme~B is far less informative than Scheme~A (Proposition~\ref{prop:info} and Remark~\ref{rem:cond}), we first compute the Cram\'er--Rao benchmarks by numerical quadrature, and then ask how close the estimator and the tests come to them. Every number reported below is produced by the code that implements the likelihood \eqref{eq:fS} and the scores \eqref{eq:score1}--\eqref{eq:score2}; the Scheme~A estimator is simulated on exactly the same data sets as the Scheme~B estimator, so that the two are compared replication by replication.
+
+\subsection{Design}\label{sec:sim_design}
+\paragraph{Data-generating process.} We draw two independent covariates $X_{i1}\sim\mathrm{Uniform}(0,1)$ and $X_{i2}\sim\mathrm{Bernoulli}(0.5)$, take unit exposure $e_i\equiv1$, and generate $N_i\sim Z_k\mathrm{IP}(\mathbf w,\lambda_i)$ and $S_i\mid N_i\sim\mathrm{Gamma}(N_i\nu,\nu/\mu_i)$ with $\log\lambda_i=\gamma_0+\gamma_1X_{i1}+\gamma_2X_{i2}$, $\log\mu_i=\beta_0+\beta_1X_{i1}+\beta_2X_{i2}$ and $\nu=2.5$. The regression coefficients are $\boldsymbol\beta=(1.0,0.4,-0.2)^\top$ and, in the main design, $\boldsymbol\gamma=(0.2,0.5,-0.3)^\top$, so that $\bar\lambda=\E\lambda_i\approx1.38$ and $\max_i\lambda_i\approx2.0$. We take $k=2$ and the scenarios below. The sample sizes are $m\in\{1\,000,\,4\,000,\,16\,000\}$ and each cell uses $R=200$ independent replications with seeds fixed by the triple (scenario, $m$, replication index).
+
+\begin{itemize}[leftmargin=*]
+\item \textbf{S0} (no inflation, $H_0$): $\mathbf w=(0,0,0)$;
+\item \textbf{S1} (pure zero inflation): $\mathbf w=(0.25,0,0)$, $\eta=0.25$;
+\item \textbf{S2} (zero-and-one inflation): $\mathbf w=(0.20,0.15,0)$, $\eta=0.35$;
+\item \textbf{S3} (moderate $0$--$2$ inflation): $\mathbf w=(0.15,0.10,0.05)$, $\eta=0.30$;
+\item \textbf{S4} (one-claim spike, underdispersed counts): $\mathbf w=(0.05,0.30,0.05)$, $\eta=0.40$;
+\item \textbf{S5} (heavy $0$--$2$ inflation): $\mathbf w=(0.25,0.15,0.10)$, $\eta=0.50$;
+\item \textbf{S6} (rare claims, \texttt{dataCar}-like frequency): $k=1$, $\mathbf w=(0.08,0.02)$, $\gamma_0=-2.78$ with the other coefficients unchanged, hence $\bar\lambda\approx0.07$ and $\Prob(S>0)\approx0.081$, i.e.\ about @@pos10@@ and @@pos47@@ policies with a positive cost at $m=10\,000$ and $m=47\,500$ (the size of the \texttt{dataCar} training sample). Its companion S6N has the same design with $\mathbf w=\mathbf0$;
+\item \textbf{S7} (heterogeneity without inflation): the main design with $N_i\mid G_i\sim\mathrm{Poisson}(\lambda_iG_i)$, $G_i\sim\mathrm{Gamma}(r,r)$, $r=4$, i.e.\ negative binomial (NB2) counts and no point-mass inflation. Its low-frequency counterpart is S8 ($\bar\lambda\approx0.07$, $k=1$, $r=4$).
+\end{itemize}
+Scenarios S6--S8 use different sample sizes, $m\in\{10\,000,\,47\,500\}$, because the information about $\lambda$ at $\bar\lambda=0.07$ is too small for $m\le16\,000$ to be informative (Remark~\ref{rem:effn}).
+
+\paragraph{Estimation.} The marginal log-likelihood of Scheme~B is evaluated with the series truncated at $M_{\mathrm{trunc}}=20$ ($M_{\mathrm{trunc}}=12$ in S6, S6N, S8), which leaves a tail mass below $10^{-14}$ by Proposition~\ref{prop:zkipg}(iv). Its gradient is the exact Fisher-identity score \eqref{eq:score1}--\eqref{eq:score2}, which agrees with central finite differences to a relative error of $2\times10^{-7}$. We maximise with L-BFGS-B under the bounds $w_j\ge0$, starting from the Tweedie ($\mathbf w=\mathbf 0$) fit and from two initial weight vectors, and keep the best of the resulting maxima. In a check on $20$ simulated samples (S3, $m=1\,000$ and $8\,000$) this reproduces, to three decimals of the log-likelihood, the maximum reached when the optimiser is started at the true parameter, so the estimator does not use the truth. The optimiser reported convergence in $100\%$ of the replications in every cell. The EM algorithm of Remark~\ref{rem:EMB} is not used in these experiments. Standard errors come from the inverse of the observed information, obtained by central differences of the analytic score. Wald intervals are formed only in the replications where this matrix is positive definite ($@@valid_lo@@$--$@@valid_hi@@\%$ at $m=1\,000$ and at least $98\%$ for $m\ge4\,000$ in S1--S5); coverage probabilities (CP) refer to those replications. The Monte Carlo standard error is about $1.5$ percentage points for a rejection rate or coverage near $5\%$ or $95\%$ and about $3.5$ points near $50\%$; the relative Monte Carlo error of an RMSE is about $1/\sqrt{2R}=5\%$.
+
+\paragraph{Tests.} The likelihood-ratio test $\mathrm{LR}_{\bar\chi^2}$ uses the null limit of Theorem~\ref{thm:lr}. In each replication we estimate the efficient information $\tilde I_{\mathbf w}$ of the weights under $H_0$ from the expected Scheme~B information evaluated at the null fit (quadrature over a $12$-point Gauss--Legendre grid for $X_1$, $X_2\in\{0,1\}$, and a $350$-node grid in $\log s$), simulate $10^4$ vectors $\mathbf Z\sim\mathcal N(\mathbf 0,\tilde I_{\mathbf w}^{-1})$, project them on $\R_+^{k+1}$ in the $\tilde I_{\mathbf w}$-metric by enumerating the faces of the orthant, and take the $95\%$ quantile of the resulting statistic as critical value. The Laplace tests use the scale-equivariant statistics $\bar S\,S_{n,\xi^*}$ and $\bar S^{-1}T_{n,\xi^*}$ with $\xi^*=\bar S$, a $32$-point Gauss--Laguerre rule, and the warp-speed bootstrap of Algorithm~\ref{alg:warp}, in which each replication contributes one parametric bootstrap draw from its own null fit. Re-estimating a sample after the change of currency $S\mapsto cS$, $c\in\{0.01,1,1000\}$, changes the two statistics by less than $@@scdev@@$ in relative terms on $8$ simulated samples, which confirms the exact scale invariance derived in Section~\ref{sec:inference}.
+
+\subsection{Information benchmarks}\label{sec:sim_cr}
+Let $\mathrm{CR}_A$ and $\mathrm{CR}_B$ denote the square roots of the diagonal of $I^{-1}/m$ for the expected information of one observation under Schemes~A and~B. The Scheme~A matrix is block-diagonal (Proposition~\ref{prop:factor}) and is computed by summation over $n\le60$. The Scheme~B matrix $\E[\mathbf s\mathbf s^\top]$ is the average of the score outer products over the design grid ($24$ Gauss--Legendre nodes for $X_1$, $X_2\in\{0,1\}$), the atom at $S=0$ and the continuous part, integrated by the trapezoidal rule in $y=\log s$ on $[-13,6.5]$ with $700$ nodes. Two internal checks validate the quadrature: the weights sum to $1$ up to $10^{-12}$ and the score has mean zero up to $10^{-13}$. Both bounds satisfy $\mathrm{CR}_A<\mathrm{CR}_B$ for all $59$ parameters of S1--S6, as the data-processing argument of Proposition~\ref{prop:info}(ii) requires. The gap is large: for S3 the ratio $\mathrm{CR}_B/\mathrm{CR}_A$ is @@ratio_g0@@ for $\gamma_0$ and lies between $2.3$ and $4.9$ for the other parameters. Not observing the counts costs, in this design, a factor of three to five in standard error.
+
+Table~\ref{tab:sweep} shows how this cost depends on the two quantities that drive Proposition~\ref{prop:info} and Remark~\ref{rem:cond}: the mean intensity $\bar\lambda$ and the inflation mass $\eta$. The weights are kept proportional, $\mathbf w=\eta\,(0.50,0.33,0.17)$, and $\bar\lambda$ is moved by shifting $\gamma_0$.
+
+\begin{table}[t]
+\centering
+\caption{Scheme~B information benchmarks at $m=10^4$ as a function of the mean intensity $\bar\lambda$ and of the inflation mass $\eta$ ($k=2$, $\mathbf w=\eta\,(0.50,0.33,0.17)$, $\nu=2.5$, covariate design of Section~\ref{sec:sim_design}). For each $\eta$: $\mathrm{CR}_B(\gamma_0)$, $\mathrm{CR}_B(w_0)$, and the condition number $\kappa$ of the correlation matrix of the scores.}\label{tab:sweep}
+\small
+\begin{tabular}{r ccc ccc ccc}
+\toprule
+& \multicolumn{3}{c}{$\eta=0.10$} & \multicolumn{3}{c}{$\eta=0.30$} & \multicolumn{3}{c}{$\eta=0.50$}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+$\bar\lambda$ & $\gamma_0$ & $w_0$ & $\kappa$ & $\gamma_0$ & $w_0$ & $\kappa$ & $\gamma_0$ & $w_0$ & $\kappa$ \\
+\midrule
+@@T3@@
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two features of Table~\ref{tab:sweep} are consistent with the theory. First, precision degrades sharply with the intensity: at $\eta=0.10$ the standard error of $\hat\gamma_0$ grows from @@g0_lo@@ at $\bar\lambda=1.38$ to @@g0_hi@@ at $\bar\lambda=0.07$, and the condition number rises from @@k_lo@@ to @@k_hi@@. This is the behaviour predicted by \eqref{eq:Ilambda_small}, since the effective sample size for $\lambda$ is the number of policies in $\{N>k\}$ (Remark~\ref{rem:effn}), and it matches the orders of magnitude of Remark~\ref{rem:cond}. Second, at fixed $\bar\lambda=1.38$ the standard error of $\hat\gamma_0$ increases with $\eta$, from @@g0_e1@@ to @@g0_e5@@, because the Poisson regime that carries the information on $\lambda$ has weight $q=1-\eta$. The effect on the inflation weights goes the other way at high intensity ($\mathrm{CR}_B(w_0)$ falls from @@w0_e1@@ to @@w0_e5@@), since the multinomial cells $\{0\},\{1\},\{2\}$ receive more observations, but it reverses for $\bar\lambda\le0.2$, where all weights are poorly determined. The condition number is governed mainly by $\bar\lambda$; it does not increase with $\eta$ (from @@k_e1@@ to @@k_e5@@ at $\bar\lambda=1.38$), so the degradation in $\eta$ is a loss of information on $\gamma$ rather than a loss of identifiability.
+
+\subsection{Estimation}\label{sec:sim_est}
+Table~\ref{tab:sim_mle} reports bias, RMSE and Wald coverage for the interior scenarios S3 and S5, and Table~\ref{tab:cr} compares the empirical RMSE with $\mathrm{CR}_A$ and $\mathrm{CR}_B$ for $\gamma_0$ and the three weights.
+
+\begin{table}[t]
+\centering
+\caption{Monte Carlo bias, RMSE and empirical coverage (CP, in $\%$) of the nominal $95\%$ Wald interval for the Scheme~B MLE in the interior scenarios S3 ($\mathbf w=(0.15,0.10,0.05)$) and S5 ($\mathbf w=(0.25,0.15,0.10)$), $R=200$ replications per cell. The relative Monte Carlo error of an RMSE is about $5\%$.}\label{tab:sim_mle}
+\small
+\begin{tabular}{ll rrr rrr rrr}
+\toprule
+& & \multicolumn{3}{c}{$m=1\,000$} & \multicolumn{3}{c}{$m=4\,000$} & \multicolumn{3}{c}{$m=16\,000$}\\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}\cmidrule(lr){9-11}
+Scenario & Param. & Bias & RMSE & CP & Bias & RMSE & CP & Bias & RMSE & CP \\
+\midrule
+@@T1@@
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Asymptotic Cram\'er--Rao standard deviations under Scheme~A ($\mathrm{CR}_A$, counts observed), under Scheme~B ($\mathrm{CR}_B$, counts latent), and empirical Scheme~B RMSE (Table~\ref{tab:sim_mle}) for $\gamma_0$ and the inflation weights in S3 and S5. $\mathrm{CR}_A<\mathrm{CR}_B$ holds for every entry; no ordering between $\mathrm{CR}_B$ and the RMSE is imposed.}\label{tab:cr}
+\small
+\begin{tabular}{ll rrr rrr rrr}
+\toprule
+& & \multicolumn{3}{c}{$m=1\,000$} & \multicolumn{3}{c}{$m=4\,000$} & \multicolumn{3}{c}{$m=16\,000$}\\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}\cmidrule(lr){9-11}
+Scenario & Param. & $\mathrm{CR}_A$ & $\mathrm{CR}_B$ & RMSE & $\mathrm{CR}_A$ & $\mathrm{CR}_B$ & RMSE & $\mathrm{CR}_A$ & $\mathrm{CR}_B$ & RMSE\\
+\midrule
+@@T2@@
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\begin{table}[t]
+\centering
+\caption{Scheme~A against Scheme~B on identical data sets (S3 and S5, $R=200$): empirical RMSE of the Scheme~A MLE (counts observed; the count and severity likelihoods separate), empirical RMSE of the Scheme~B MLE (Table~\ref{tab:sim_mle}), their ratio, and Wald coverage (CP, in $\%$) of the Scheme~A estimator. Coverage is computed over the replications with an interior estimate of the weights and a positive definite information matrix (at least $91\%$ of them in every cell).}\label{tab:simA}
+\scriptsize
+\setlength{\tabcolsep}{1.2pt}
+\begin{tabular}{ll rrrr rrrr rrrr}
+\toprule
+& & \multicolumn{4}{c}{$m=1\,000$} & \multicolumn{4}{c}{$m=4\,000$} & \multicolumn{4}{c}{$m=16\,000$}\\
+\cmidrule(lr){3-6}\cmidrule(lr){7-10}\cmidrule(lr){11-14}
+Scen. & Param. & A & B & B/A & CP$_A$ & A & B & B/A & CP$_A$ & A & B & B/A & CP$_A$ \\
+\midrule
+@@TA@@
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Scheme~A against Scheme~B.} Table~\ref{tab:simA} puts the two estimators side by side. The Scheme~A MLE attains $\mathrm{CR}_A$ already at $m=1\,000$: at $m=16\,000$ the ratio $\mathrm{RMSE}_A/\mathrm{CR}_A$ lies between @@rA_lo@@ and @@rA_hi@@ over the ten parameters of S3 and S5, and its Wald coverage is within Monte Carlo error of $95\%$ for almost all parameters (weights at the lower end, $@@cpA_lo@@\%$ at worst). The price of not observing the counts is large: the median ratio $\mathrm{RMSE}_B/\mathrm{RMSE}_A$ at $m=16\,000$ is @@rBA_S3@@ in S3 and @@rBA_S5@@ in S5, with a range of @@rBA_lo@@ to @@rBA_hi@@ across parameters. The loss is largest for the regression coefficients $(\boldsymbol\gamma,\boldsymbol\beta)$, which must be recovered by deconvolving the gamma mixtures, and smallest for $\nu$ and the weights ($2.6$ to $4.9$ at $m=16\,000$), but it is not small for the weights either. In particular the cost of the latent counts for $w_0$ is not negligible, although $\{S_i=0\}=\{N_i=0\}$: this identity only fixes the zero cell and leaves $\lambda_i$ to be estimated from the continuous part. The ratio at $m=16\,000$ agrees with $\mathrm{CR}_B/\mathrm{CR}_A$ of Table~\ref{tab:cr}, as it should since both estimators reach their bounds in S3. In the low-frequency scenario S6, the Scheme~A MLE is also far more accurate than the Scheme~B MLE at $m=47\,500$: the RMSE of $\hat\gamma_0$ is @@A6_g0@@ against @@B6_g0@@, and the RMSE of $\hat w_0$ is @@A6_w0@@ against @@B6_w0@@. Even with the counts observed, the weights of S6 are poorly determined, since only @@A6_valid@@\% of the replications give an interior estimate with a positive definite information matrix and the Wald coverage of $w_0$ and $w_1$ is $@@A6_cpw0@@\%$ and $@@A6_cpw1@@\%$ at $m=47\,500$.
+
+\paragraph{Rate and efficiency.} The RMSE contracts at close to the $m^{-1/2}$ rate once $m\ge4\,000$: over the seven regression parameters $(\boldsymbol\gamma,\boldsymbol\beta,\nu)$ of S1--S4, the median ratio $\mathrm{RMSE}(4\,000)/\mathrm{RMSE}(16\,000)$ equals @@rt4_16@@ (the value for $\sqrt{m}$-consistency is $2$), against @@rt1_4@@ between $m=1\,000$ and $m=4\,000$; for S5 the corresponding ratio is only @@rt4_16_S5@@. At $m=1\,000$ the RMSE of the frequency parameters is inflated by a small number of replications on the likelihood ridge described in Remark~\ref{rem:cond}, in which the fit moves to a configuration with $\hat\eta>0.9$ and an essentially arbitrary $\hat{\boldsymbol\gamma}$ (@@eta_ridge_S5@@\% of the replications in S5); the median absolute errors in the Monte Carlo output are much smaller than the RMSE in these cells. Against the benchmark, at $m=16\,000$ the ratio $\mathrm{RMSE}/\mathrm{CR}_B$ over the @@nrat@@ parameters of S1--S5 not constrained to zero has median @@medrat@@ (range @@minrat@@--@@maxrat@@); for the @@nreg@@ regression parameters the median is @@medreg@@ and @@nreg90@@ of them lie above $0.9$. In S3, for instance, $\mathrm{RMSE}(\hat\gamma_0)=@@S3_rmse_g0_16@@$ against $\mathrm{CR}_B=@@S3_crb_g0_16@@$. The Scheme~B estimator therefore attains its information bound up to Monte Carlo error in S1--S4 at $m=16\,000$. In S5, which combines a large inflation mass ($\eta=0.5$) with three free weights, it does not: the ratio is @@S5_rat_g0@@ for $\gamma_0$ and the information has not yet taken over.
+
+The ordering $\mathrm{CR}_A<\mathrm{CR}_B$ is a deterministic property of the model and holds in every entry. The inequality $\mathrm{CR}_B\le\mathrm{RMSE}$, on the other hand, is an asymptotic statement about regular estimators; it should not be expected to hold cell by cell. The RMSE of a weight can lie below $\mathrm{CR}_B$ because $\hat w_j\ge0$ truncates the sampling distribution when $w_j$ is not far from the boundary relative to its standard error: for the weights in S1 and S2 at $m=16\,000$ the ratio is between $0.55$ and $0.66$. Sampling noise of $5\%$ in the RMSE also puts some regression parameters slightly below the bound (ratios of $0.77$--$0.95$ in S1, S2 and S3).
+
+\paragraph{Coverage.} At $m=1\,000$, the average Wald coverage of the seven regression parameters lies between $86.8\%$ and $94.0\%$ across S1--S5 ($@@cp1k_lo@@\%$ at worst). At $m=16\,000$ the average coverage of $(\boldsymbol\gamma,\boldsymbol\beta,\nu)$ is $@@cp16_14@@\%$ over S1--S4, which is within Monte Carlo error of the nominal level, but only $@@cp16_5@@\%$ in S5 ($@@S5_g0_cp@@\%$ for $\gamma_0$), where the estimator has not reached its bound. Coverage of a weight also suffers when the weight is close to zero, as expected from the boundary geometry of Theorem~\ref{thm:mle}.
+
+\paragraph{Boundary behaviour.} Under $H_0$ (S0), the constrained MLE sits on the boundary in @@hit0@@\% of the replications for $j=0,1,2$ at $m=16\,000$, which is an average of @@nz@@ vanishing weights per replication. The projection argument behind Theorem~\ref{thm:lr} predicts @@ez@@ for the mixing weights estimated in the same replications (Table~\ref{tab:size}), so the two figures agree. In S2 the weight $w_2=0$ is on the boundary and $\hat w_2=0$ in @@S2_hit16@@\% of the replications at $m=16\,000$, close to the value $\tfrac12$ implied by a one-dimensional half-line. In S3 ($w_2=0.05$) the boundary $\hat w_2=0$ is reached in @@S3_hit2@@\% of the runs at $m=1\,000,\,4\,000,\,16\,000$, so that $w_2$ moves away from the boundary only slowly.
+
+\subsection{Size and power of the tests}\label{sec:sim_tests}
+\paragraph{Size.} Table~\ref{tab:size} reports the null behaviour of the boundary likelihood-ratio test in S0. The average estimated mixing weights are essentially constant in $m$ and equal $(\hat\varpi_0,\ldots,\hat\varpi_3)\approx(0.009,0.138,0.491,0.362)$. Rejection rates of $\mathrm{LR}_{\bar\chi^2}$ are @@size_LR@@\% for $m=1\,000,\,4\,000,\,16\,000$: the test is slightly liberal at $m=1\,000$ and at the nominal level beyond that, within Monte Carlo error. Calibrating with the binomial weights $\tfrac18(1,3,3,1)$ is anti-conservative, with rejection rates of @@size_bin@@\%; the asymptotic size of that benchmark computed from the estimated weights is $8.7\%$, in line with the $16\,000$ cell. This extends to $k=2$ the warning of Proposition~\ref{prop:k1} and Table~\ref{tab:weights}. The conservative $\chi^2_3$ threshold of Corollary~\ref{cor:lr} gives $@@size_chi@@\%$ at $m=16\,000$, against an asymptotic size of $2.9\%$.
+
+\begin{table}[t]
+\centering
+\caption{Null behaviour of the boundary likelihood-ratio test in S0 ($\mathbf w=\mathbf 0$, $k=2$, $R=200$): average estimated mixing weights $\hat\varpi_r$ of the $\bar\chi^2$ limit, average $5\%$ critical value $\bar c_{0.05}$, rejection rates (in $\%$) with the estimated critical value, with the binomial weights $\tfrac18(1,3,3,1)$ (critical value $5.43$) and with $\chi^2_3$ ($7.815$), and the average number of vanishing $\hat w_j$ against the number predicted by the estimated weights, $\sum_r(3-r)\hat\varpi_r$. The last row gives the asymptotic sizes implied by the estimated weights.}\label{tab:size}
+\small
+\begin{tabular}{r cccc c ccc c}
+\toprule
+$m$ & $\hat\varpi_0$ & $\hat\varpi_1$ & $\hat\varpi_2$ & $\hat\varpi_3$ & $\bar c_{0.05}$ & $\mathrm{LR}_{\bar\chi^2}$ & binomial & $\chi^2_3$ & zeros: obs./pred.\\
+\midrule
+@@T4@@
+\bottomrule
+\end{tabular}
+\end{table}
+
+The two Laplace tests are conservative in this design: their rejection rates under $H_0$ are @@sizeS@@\% for $\bar S\,S_{n,\xi^*}$ and @@sizeT@@\% for $\bar S^{-1}T_{n,\xi^*}$ at $m=1\,000,\,4\,000,\,16\,000$, i.e.\ at or below $5\%$ up to a Monte Carlo error of about $1.5$ points.
+
+\paragraph{Power.} Table~\ref{tab:sim_power} reports the rejection rates under S1--S5 and under the negative binomial scenario S7.
+
+\begin{table}[t]
+\centering
+\caption{Empirical rejection rates (in $\%$, nominal level $\alpha=5\%$) of the boundary likelihood-ratio test ($\mathrm{LR}_{\bar\chi^2}$ with the estimated mixing weights) and of the scale-equivariant Laplace-transform tests $\bar S\,S_{n,\xi^*}$ and $\bar S^{-1}T_{n,\xi^*}$ ($\xi^*=\bar S$), $R=200$ replications and one warp-speed bootstrap draw per replication. S0 gives the size; S1--S5 give the power against inflation; S7 is a negative binomial (NB2) model without inflation, so that $H_0$ is false but the counts are not inflated.}\label{tab:sim_power}
+\small
+\begin{tabular}{ll rrr rrr rrr}
+\toprule
+& & \multicolumn{3}{c}{$m=1\,000$} & \multicolumn{3}{c}{$m=4\,000$} & \multicolumn{3}{c}{$m=16\,000$}\\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}\cmidrule(lr){9-11}
+Scenario & True $\mathbf w$ & $\mathrm{LR}_{\bar\chi^2}$ & $S_{n,\xi^*}$ & $T_{n,\xi^*}$ & $\mathrm{LR}_{\bar\chi^2}$ & $S_{n,\xi^*}$ & $T_{n,\xi^*}$ & $\mathrm{LR}_{\bar\chi^2}$ & $S_{n,\xi^*}$ & $T_{n,\xi^*}$ \\
+\midrule
+@@T5@@
+\bottomrule
+\end{tabular}
+\end{table}
+
+Power under Scheme~B is far lower than the Scheme~A intuition suggests, and it is not monotone in $\eta$. The spike scenario S4 is detected by all three tests as soon as $m\ge4\,000$ (rates of @@S4_LR1@@, @@S4_S1@@ and @@S4_T1@@\% already at $m=1\,000$), because a mass of $0.30$ at $N=1$ is a gross departure from a Poisson count. By contrast, the moderate $0$--$2$ inflation of S3 is detected in only @@S3_LR16@@\% of the samples by $\mathrm{LR}_{\bar\chi^2}$ at $m=16\,000$ and in @@S3_S16@@\% and @@S3_T16@@\% by the Laplace tests, although the true point masses have a combined weight of $0.30$. A mixture of Poisson, a point mass at $0$ and a point mass at $1$ is largely absorbed by a shift of $(\gamma_0,\beta_0,\nu)$, and this is exactly the weak-identification mechanism of Remark~\ref{rem:cond}. When the tests reject, $\mathrm{LR}_{\bar\chi^2}$ is generally the most powerful, as expected when the parametric alternative is correct: at $m=16\,000$ the rates are @@S1_LR16@@, @@S1_T16@@ and @@S1_S16@@\% in S1 for $\mathrm{LR}_{\bar\chi^2}$, $T_{n,\xi^*}$ and $S_{n,\xi^*}$, and @@S5_LR16@@, @@S5_T16@@ and @@S5_S16@@\% in S5. The ordering is not uniform, however: in S2 the statistic $T_{n,\xi^*}$ is at least as powerful as the likelihood ratio at $m=1\,000$ and $4\,000$ (@@S2_T4@@\% against @@S2_LR4@@\% at $4\,000$), a gap of about two Monte Carlo standard errors. Between the two Laplace statistics, $T_{n,\xi^*}$ is the more powerful in S1, S2 and S4, in line with the fact that it exploits the Poisson differential identity directly, whereas $S_{n,\xi^*}$ is ahead in S5 at $m=16\,000$; in S3 neither has any appreciable power.
+
+\paragraph{A significant test is not evidence of inflation.} In S7 there is no point-mass inflation at all, yet all three tests reject $H_0$ with probability tending to one: @@S7_LR@@\% for $\mathrm{LR}_{\bar\chi^2}$, @@S7_S@@\% for $S_{n,\xi^*}$ and @@S7_T@@\% for $T_{n,\xi^*}$ at $m=1\,000,\,4\,000,\,16\,000$, with a median fitted inflation mass $\hat\eta\approx@@S7_eta@@$ at $m=16\,000$. The tests are omnibus against the uninflated compound Poisson--gamma law (Theorem~\ref{thm:gof}(ii)), and the likelihood-ratio test is consistent against any alternative whose Kullback--Leibler projection on $\{\mathbf w=\mathbf 0\}$ is not the null itself. Rejection therefore shows that the Tweedie-type model is misspecified, and not that the departure takes the form of inflation at $0,\ldots,k$. Only a competing model for the counts (a Poisson mixture) combined with a non-nested test can separate the two explanations.
+
+\subsection{Rare claims: the \texttt{dataCar} regime}\label{sec:sim_low}
+Scenarios S6, S6N and S8 reproduce the frequency of the \texttt{dataCar} portfolio. Table~\ref{tab:lowfreq_est} gives the estimation results of S6, and Table~\ref{tab:lowfreq_test} the rejection rates of the three tests under the null (S6N), under the inflated model (S6) and under NB2 heterogeneity (S8).
+
+\begin{table}[t]
+\centering
+\caption{Scenario S6 ($k=1$, $\mathbf w=(0.08,0.02)$, $\bar\lambda\approx0.07$, $R=200$): Cram\'er--Rao standard deviations under Schemes~A and~B, empirical RMSE, median absolute error (MAE) and Wald coverage (in $\%$) for the frequency parameters, the shape $\nu$ and the weights.}\label{tab:lowfreq_est}
+\small
+\begin{tabular}{l ccccc ccccc}
+\toprule
+& \multicolumn{5}{c}{$m=10\,000$} & \multicolumn{5}{c}{$m=47\,500$}\\
+\cmidrule(lr){2-6}\cmidrule(lr){7-11}
+Param. & $\mathrm{CR}_A$ & $\mathrm{CR}_B$ & RMSE & MAE & CP & $\mathrm{CR}_A$ & $\mathrm{CR}_B$ & RMSE & MAE & CP \\
+\midrule
+@@T6a@@
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Rejection rates (in $\%$, nominal level $5\%$) in the low-frequency regime ($k=1$, $R=200$): S6N is the null, S6 the inflated model $\mathbf w=(0.08,0.02)$, S8 the NB2 model without inflation.}\label{tab:lowfreq_test}
+\small
+\begin{tabular}{ll rrr rrr}
+\toprule
+& & \multicolumn{3}{c}{$m=10\,000$} & \multicolumn{3}{c}{$m=47\,500$}\\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+Scenario & Model & $\mathrm{LR}_{\bar\chi^2}$ & $S_{n,\xi^*}$ & $T_{n,\xi^*}$ & $\mathrm{LR}_{\bar\chi^2}$ & $S_{n,\xi^*}$ & $T_{n,\xi^*}$ \\
+\midrule
+@@T6b@@
+\bottomrule
+\end{tabular}
+\end{table}
+
+The regime is essentially uninformative about the inflation weights. At $m=47\,500$ the Scheme~B standard deviation of $\hat w_0$ is $\mathrm{CR}_B=@@lf_w0_cr@@$, many times the true value $0.08$ and larger than the length of the parameter space; the RMSE is therefore capped by the constraint $\hat w_0\in[0,1)$ (@@lf_w0_rmse@@) and the median absolute error equals the true weight (@@lf_w0_mae@@), which means that $\hat w_0$ is zero or hits another boundary in about half of the replications. In this regime the information bound is not a useful description of the estimator for the weights. The coverage of the weights stays near $80\%$ and the frequency parameters are only weakly determined: at $m=47\,500$ the standard deviation of $\hat\gamma_0$ is $1.15$ against $0.21$ under Scheme~A. The severity parameters $(\boldsymbol\beta,\nu)$, on the other hand, are estimated with close to nominal coverage, since the positive costs identify the gamma scale and shape irrespective of the counts. @@eta_ridge_S6@@\% of the fits at $m=10\,000$ end on the ridge $\hat\eta>0.9$.
+
+The tests confirm this. Under S6N the likelihood-ratio test has size @@lf_LRN@@\% at $m=10\,000$ and $47\,500$, and the estimated mixing weights for $k=1$ are $(\hat\varpi_0,\hat\varpi_1,\hat\varpi_2)=(@@lf_wts_N@@)$. The weight $\hat\varpi_1=0.5$ is the value derived in Proposition~\ref{prop:k1}; $\hat\varpi_0=0.11$ is much larger than the Scheme~A homogeneous value $0.013$ of Table~\ref{tab:weights}, because the efficient information is that of Scheme~B with covariates and is far from degenerate. Under the inflated model S6 the rejection rate of $\mathrm{LR}_{\bar\chi^2}$ is @@lf_LR6@@\%, i.e.\ the level of the test: \emph{with inflation of $0.10$ in total and $\mathbf w=(0.08,0.02)$, the test has no power at the size of the \texttt{dataCar} sample}. Under NB2 heterogeneity (S8) it rejects in @@lf_LR8@@\%, also the nominal rate. The three rows of Table~\ref{tab:lowfreq_test} are therefore indistinguishable for $\mathrm{LR}_{\bar\chi^2}$ and for $S_{n,\xi^*}$. The statistic $T_{n,\xi^*}$ is mildly liberal under the null at $m=47\,500$ (@@lf_T6N@@\%, about two Monte Carlo standard errors above $5\%$), and its small excess over the null rate under S6 is not informative either. In contrast with S7, where heterogeneity is flagged at $\bar\lambda\approx1.4$, at $\bar\lambda\approx0.07$ neither inflation nor heterogeneity of this magnitude can be detected, and the data cannot tell them apart.
+
+\subsection{Summary}\label{sec:sim_summary}
+The simulations support the following conclusions, each tied to the result of the paper on which it bears.
+\begin{enumerate}[label=(\roman*),leftmargin=*]
+\item \emph{Information.} The Scheme~B Cram\'er--Rao standard deviations are three to five times the Scheme~A ones in the main design, and they grow by a factor of about $80$ when $\bar\lambda$ goes from $1.38$ to $0.07$ (Table~\ref{tab:sweep}; Proposition~\ref{prop:info}, Remarks~\ref{rem:effn} and~\ref{rem:cond}). The loss of precision in $\eta$ is a loss of information on $\boldsymbol\gamma$ and not a loss of identifiability.
+\item \emph{Scheme~A against Scheme~B.} The Scheme~A MLE reaches $\mathrm{CR}_A$ and has correct Wald coverage from $m=1\,000$ on, whereas the Scheme~B MLE has an RMSE about @@rBA_all@@ times larger at $m=16\,000$ (Table~\ref{tab:simA}).
+\item \emph{Estimator.} Once $m\ge4\,000$ the RMSE contracts at about the $m^{-1/2}$ rate and reaches $\mathrm{CR}_B$ up to Monte Carlo error in S1--S4 at $m=16\,000$ (Theorem~\ref{thm:mle}, Table~\ref{tab:cr}); with heavy inflation (S5) it does not. Wald intervals are reliable for $(\boldsymbol\gamma,\boldsymbol\beta,\nu)$ at $m=16\,000$ in S1--S4 only, and unreliable near the boundary for the weights (Remark~\ref{rem:postsel}). Profile likelihood or bootstrap intervals are preferable.
+\item \emph{Tests.} The boundary likelihood-ratio test with estimated $\bar\chi^2$ weights controls its size from $m\approx4\,000$ on, whereas the binomial benchmark rejects a true null in about $9\%$ of the samples (Theorem~\ref{thm:lr}, Corollary~\ref{cor:lr}, Table~\ref{tab:size}). The Laplace tests are valid and scale invariant, conservative under $H_0$, but their power is low except against large departures from the Poisson shape (S4) (Theorem~\ref{thm:gof}).
+\item \emph{Interpretation.} A significant test does not prove inflation (S7), and at the frequency of \texttt{dataCar} neither inflation nor NB2 heterogeneity of the magnitude considered is detectable (S6, S8). Conclusions about the nature of the departure from the Tweedie model on such data rest on modelling assumptions, not on the data alone.
+\end{enumerate}

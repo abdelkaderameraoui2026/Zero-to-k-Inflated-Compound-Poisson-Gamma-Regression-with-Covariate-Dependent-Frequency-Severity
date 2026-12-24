@@ -79,7 +79,7 @@ Table 13): `default_rng(7)`, 1000 resamples.
 | Tables 18–19 (20 repeated random splits, corrected resampled t) | `cv10.py 1 2 … 20` then `cv_agg.py` | `cv/cv_<seed>.pkl`, `cv_agg.pkl`; split seeds 1–20 |
 | Exposure effect in the severity: Table 20 (same 20 splits, Gamma GLM with log e) | `sev_exposure.py cv 1 2 … 20`, then `sev_exposure.py agg` | `cv_sev/sev_<seed>.pkl`, `sev_agg.pkl` |
 | Table 15 (robust and exposure-adjusted Wald tests), severity coefficient of log e, Gamma diagnostics | `sev_exposure.py wald`; `wald_k1.py` (row k = 1) | `sev_wald.pkl`, screen output |
-| Table 12 (semi-synthetic Scheme A at the dataCar design, R = 500) | `semisyn.py 0 250`, `semisyn.py 250 500`, then `semisyn_agg.py` | `semisyn/ss_*.pkl`, `semisyn_agg.pkl`; replication `default_rng([20261221, rep])` |
+| Table 12 (semi-synthetic Scheme A at the dataCar design, R = 1000) | `semisyn.py 0 250`, `semisyn.py 250 500`, then `semisyn_agg.py` | `semisyn/ss_*.pkl`, `semisyn_agg.pkl`; replication `default_rng([20261221, rep])` |
 | Figure 1 (ordered Lorenz curves; 500-resample band) | `fig_lorenz2.py` | `Lorenz_curve_revised.pdf/.png`; `default_rng(7)` |
 | LaTeX of Tables 13, 14, 16, 17, 21, 22 and Section 7 in-text numbers (original analysis) | `build7.py`, `gen_add.py` | `sec7_new.tex`, `sec7_boost_addendum.tex` |
 | LaTeX of Tables 11, 12, 18, 19, the new rows of Tables 13 and 17, NB2/GP rows with two decimals, paragraph-5 numbers | `tables_revision.py` | `outputs/tables_revision.tex` |

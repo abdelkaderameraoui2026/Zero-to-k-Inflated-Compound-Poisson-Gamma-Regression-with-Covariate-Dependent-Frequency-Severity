@@ -19,9 +19,9 @@ cd "$ROOT/sec6_simulation"
 if [ "$MODE" = full ]; then
   for d in results resultsA; do [ -d "$d" ] && mv "$d" "${d}_cache_$(date +%s)"; done
   python3 cr_tables.py
-  python3 run.py 200 25                      # Scheme B, all scenarios, R=200
-  python3 simA.py 200 S3,S5,S6               # Scheme A benchmark, R=200
-  (cd lowfreq_schemeA && for sc in 0 1 2; do for m in 10000 47500; do python3 run.py $sc $m 500; done; done)
+  python3 run.py 1000 25                      # Scheme B, all scenarios, R=1000
+  python3 simA.py 1000 S3,S5,S6               # Scheme A benchmark, R=1000
+  (cd lowfreq_schemeA && for sc in 0 1 2; do for m in 10000 47500; do python3 run.py $sc $m 1000; done; done)
 fi
 python3 build.py && cp sec6_new.tex "$OUT/"
 (cd lowfreq_schemeA && python3 agg.py) | tee "$OUT/table11_lowfreq_schemeA.txt"

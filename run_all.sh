@@ -40,7 +40,7 @@ if [ "$MODE" = full ]; then
   mkdir -p cv semisyn
   python3 cv10.py $(seq 1 20)
   mkdir -p cv_sev && python3 sev_exposure.py cv $(seq 1 20)
-  python3 semisyn.py 0 250; python3 semisyn.py 250 500
+  python3 semisyn.py 0 250; python3 semisyn.py 250 1000
 fi
 python3 newrows.py > "$OUT/newrows.txt"
 python3 cv_agg.py | tee "$OUT/cv_agg.txt"

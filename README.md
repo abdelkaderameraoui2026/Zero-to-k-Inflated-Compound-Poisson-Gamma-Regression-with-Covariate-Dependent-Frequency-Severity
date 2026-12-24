@@ -50,8 +50,8 @@ The generated LaTeX and the figure go to `outputs/` (and, for Sections 6–7, ne
 | Paper item | Script(s) | Seed |
 |---|---|---|
 | Table 3 (Scheme B information sweep), Table 5 (Cramér–Rao bounds) | `cr_tables.py` → `cr.json` | deterministic quadrature |
-| Tables 4, 6–10 and all Section 6 in-text numbers | `run.py` (Scheme B, R = 200) → `results/`; `simA.py` (Scheme A) → `resultsA/`; then `build.py` → `sec6_new.tex` | replication r of scenario `id` at size m: `default_rng([20261219, id, m, r])` |
-| Table 11 (Scheme A low-frequency boundary LR test, R = 500) | `lowfreq_schemeA/run.py sc m 500` (sc = 0,1,2; m = 10000, 47500) → `res_sc_m.jsonl`; `lowfreq_schemeA/agg.py`; LaTeX rows in `sec7_datacar/tables_revision.py` | `default_rng([77, sc, m, rep])` |
+| Tables 4, 6–10 and all Section 6 in-text numbers | `run.py` (Scheme B, R = 1000) → `results/`; `simA.py` (Scheme A) → `resultsA/`; then `build.py` → `sec6_new.tex` | replication r of scenario `id` at size m: `default_rng([20261219, id, m, r])` |
+| Table 11 (Scheme A low-frequency boundary LR test, R = 1000) | `lowfreq_schemeA/run.py sc m 1000` (sc = 0,1,2; m = 10000, 47500) → `res_sc_m.jsonl`; `lowfreq_schemeA/agg.py`; LaTeX rows in `sec7_datacar/tables_revision.py` | `default_rng([77, sc, m, rep])` |
 | Section 6.1, currency invariance of the Laplace statistics (max. relative change 1.9×10⁻⁵ < 2×10⁻⁵) | `scale_invariance.py` | `default_rng([20261219, 99, r])`, r = 0..7 |
 
 `run.py Rmax blk [S0,S1,...]` and `simA.py R S3,S5,S6` append to the `.jsonl` files; the
@@ -95,10 +95,10 @@ and by text.
 | Step | Time |
 |---|---|
 | `sec2-5_theory/*` | < 1 min |
-| Section 6 Scheme B (`run.py 200 …`, all scenarios) | ~3 CPU-hours |
+| Section 6 Scheme B (`run.py 1000 …`, all scenarios) | ~3 CPU-hours |
 | Section 6 Scheme A (`simA.py`), low-frequency Scheme A (`lowfreq_schemeA`) | ~1 h |
 | `step1.py`–`step2b.py` | ~10 min |
 | `ml_run.py`, `ex1.py`, `ex2.py` | ~1 h |
 | `cv10.py` (20 splits) | ~40 min |
-| `semisyn.py` (500 replications) | ~30 min |
+| `semisyn.py` (1000 replications) | ~1 h |
 | fast mode (`run_all.sh`) | < 1 min |
